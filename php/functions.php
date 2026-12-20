@@ -92,6 +92,17 @@ function add_user($mysqli, $name, $username, $password, $group_id) {
 
 
 
+// Visibility rule for a single song, shared by every endpoint that serves
+// song data by id: public songs, the viewer's own songs, or admin view.
+// Returns [sqlCondition, types, params] for splicing into a WHERE clause
+// (the table may be aliased via $prefix, e.g. "s.").
+function song_visibility_condition(string $prefix = ''): array {
+    if (!empty($_SESSION["admin_view"])) {
+        return ["1=1", "", []];
+    }
+    return ["({$prefix}is_public = 1 OR {$prefix}owner = ?)", "s", [$_SESSION["user"] ?? '']];
+}
+
 function get_song($mysqli, $id){
 	if(!$mysqli->connect_errno){
 		$stmt = $mysqli->prepare("SELECT * FROM songs WHERE id = ?");
@@ -2251,12 +2262,13 @@ function display_tag_selector($mysqli, $selectedTags = '', $allow_new = True) {
 }
 
 function get_song_title($mysqli, $id) {
+    [$visSql, $visTypes, $visParams] = song_visibility_condition();
     $stmt = $mysqli->prepare("
         SELECT id, title, artist, capo, capo_alt, owner, is_fixed
         FROM songs
-        WHERE id = ?
+        WHERE id = ? AND $visSql
     ");
-    $stmt->bind_param("i", $id);
+    $stmt->bind_param("i" . $visTypes, $id, ...$visParams);
     $stmt->execute();
     $stmt->bind_result($id, $title, $artist, $capo, $capo_alt, $owner, $is_fixed);
     $stmt->fetch();

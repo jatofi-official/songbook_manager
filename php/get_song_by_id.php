@@ -1,4 +1,5 @@
 <?php
+session_start();
 include("db.php");
 include("functions.php");
 
@@ -10,7 +11,7 @@ if (!isset($_GET["id"]) || !is_numeric($_GET["id"])) {
 $songId = (int)$_GET["id"];
 $song = get_song_title($mysqli, $songId);
 
-if ($song) {
+if ($song && $song['id'] !== null) {
     $user = get_user_by_username($mysqli, $song['owner']);
 
     // Replace 'owner' with a structured object

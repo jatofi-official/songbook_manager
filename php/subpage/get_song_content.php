@@ -1,13 +1,10 @@
 <?php
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
-
 session_start();
 
 // Universal include path
 $phpBase = dirname(__DIR__) . '/';
-include $phpBase . 'db.php';  // <- now correctly points to php/db.php
+include $phpBase . 'db.php';
+include $phpBase . 'functions.php';
 
 if (!isset($_GET['id'])) {
     http_response_code(400);
@@ -24,8 +21,9 @@ if (!isset($mysqli)) {
     exit;
 }
 
-$stmt = $mysqli->prepare("SELECT content FROM songs WHERE id = ?");
-$stmt->bind_param("i", $id);
+[$visSql, $visTypes, $visParams] = song_visibility_condition();
+$stmt = $mysqli->prepare("SELECT content FROM songs WHERE id = ? AND $visSql");
+$stmt->bind_param("i" . $visTypes, $id, ...$visParams);
 $stmt->execute();
 $result = $stmt->get_result();
 $song = $result->fetch_assoc();
